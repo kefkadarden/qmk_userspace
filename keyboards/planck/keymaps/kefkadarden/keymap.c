@@ -28,6 +28,80 @@ extern keymap_config_t keymap_config;
 // KC_MENU generates `SunProps` (138). Map it in X11 with:
 // xmodmap -e 'keycode 138 = Multi_key'
 
+typedef enum {
+  TD_NONE,
+  TD_SINGLE_TAP,
+  TD_SINGLE_HOLD,
+  TD_DOUBLE_TAP
+} td_state_t;
+
+static td_state_t td_state;
+
+td_state_t cur_dance(tap_dance_state_t *state) {
+  if (state->count == 1) {
+    if (!state->pressed) return TD_SINGLE_TAP;
+    else return TD_SINGLE_HOLD;
+  } else if (state->count == 2) {
+    return TD_DOUBLE_TAP;
+  }
+
+  return TD_NONE;
+}
+
+//Left Bracket: Tap = {, Double-Tap = [, Hold = Left GUI
+void lbrc_finished(tap_dance_state_t *state, void *user_data) {
+  td_state = cur_dance(state);
+  switch (td_state) {
+    case TD_SINGLE_TAP: register_code16(KC_LCBR); break;
+    case TD_SINGLE_HOLD: register_code(KC_LGUI); break;
+    case TD_DOUBLE_TAP: register_code(KC_LBRC); break;
+    default: break;
+  }
+}
+
+void lbrc_reset(tap_dance_state_t *state, void *user_data) {
+  switch (td_state) {
+    case TD_SINGLE_TAP: unregister_code16(KC_LCBR); break;
+    case TD_SINGLE_HOLD: unregister_code(KC_LGUI); break;
+    case TD_DOUBLE_TAP: unregister_code(KC_LBRC); break;
+    default: break;
+  }
+
+  td_state = TD_NONE;
+}
+
+//Right Bracket: Tap = }, Double-Tap = ], Hold = Right GUI
+void rbrc_finished(tap_dance_state_t *state, void *user_data) {
+  td_state = cur_dance(state);
+  switch (td_state) {
+    case TD_SINGLE_TAP: register_code16(KC_RCBR); break;
+    case TD_SINGLE_HOLD: register_code(KC_RGUI); break;
+    case TD_DOUBLE_TAP: register_code(KC_RBRC); break;
+    default: break;
+  }
+}
+
+void rbrc_reset(tap_dance_state_t *state, void *user_data) {
+  switch(td_state) {
+    case TD_SINGLE_TAP: unregister_code16(KC_RCBR); break;
+    case TD_SINGLE_HOLD: unregister_code(KC_RGUI); break;
+    case TD_DOUBLE_TAP: unregister_code(KC_RBRC); break;
+    default: break;
+  }
+
+  td_state = TD_NONE;
+}
+
+enum {
+  TD_LBRC,
+  TD_RBRC
+};
+
+tap_dance_action_t tap_dance_actions[] = {
+  [TD_LBRC] = ACTION_TAP_DANCE_FN_ADVANCED(NULL, lbrc_finished, lbrc_reset),
+  [TD_RBRC] = ACTION_TAP_DANCE_FN_ADVANCED(NULL, rbrc_finished, rbrc_reset),
+};
+
 const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 
 /* Qwerty (_QWERTY)
@@ -45,7 +119,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     NAV_ESC,  KC_Q,    KC_W,    KC_E,     KC_R,    KC_T,   KC_Y,   KC_U,    KC_I,     KC_O,       KC_P,        NAV_BSPC,
     CTL_TAB,  KC_A,    KC_S,    KC_D,     KC_F,    KC_G,   KC_H,   KC_J,    KC_K,     KC_L,       KC_QUOT,     CTL_ENT,
     SFT_SCLN, KC_Z,    KC_X,    KC_C,     KC_V,    KC_B,   KC_N,   KC_M,    KC_COMM,  KC_DOT,     KC_SLSH,     SFT_MINS,
-    SYM_GRV,  KC_MENU, KC_COLN, GUI_LBRC, SC_LAPO, KC_SPC, KC_SPC, SC_RAPC, GUI_RBRC, KC_KP_PLUS, TG(_SYMNUM), SYM_EQL
+    SYM_GRV,  KC_MENU, KC_COLN, TD(TD_LBRC), SC_LAPO, KC_SPC, KC_SPC, SC_RAPC, TD(TD_RBRC), KC_KP_PLUS, TG(_SYMNUM), SYM_EQL
 ),
 
 /* SymNum (_SYMNUM): Symbols & Numpad
